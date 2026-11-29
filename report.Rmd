@@ -1,0 +1,138 @@
+---
+title: "What Makes a Song Sound Happy? Modelling Spotify Valence with Multiple Linear Regression"
+author: "Bangjing Yi, Guoliang Zhang, Pierre Nicolson BELDOR"
+date: "`r Sys.Date()`"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    code_folding: hide
+    theme: flatly
+    df_print: paged
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE,
+                      fig.align = "center")
+options(scipen = 999)
+set.seed(603)
+library(ggplot2); library(MASS); library(GGally); library(olsrr)
+library(lmtest); library(car); library(leaps); library(broom)
+path_data    <- "data"
+path_figures <- file.path("output", "figures")
+path_tables  <- file.path("output", "tables")
+```
+
+# 1. Purpose
+
+We investigate which Spotify audio features are related to **valence**
+(0 = sad, 1 = happy).
+
+# 2. Data
+
+```{r}
+clean <- read.csv(file.path(path_data, "spotify_clean.csv"),
+                  stringsAsFactors = TRUE)
+dim(clean); summary(clean)
+```
+
+Source: Pandya (2022), Kaggle "Spotify Tracks Dataset".
+
+# 3. Exploratory Data Analysis
+
+```{r, fig.cap="Histograms"}
+knitr::include_graphics(file.path(path_figures, "histograms.png"))
+```
+```{r, fig.cap="Valence vs each predictor"}
+knitr::include_graphics(file.path(path_figures, "corrplot.png"))
+```
+```{r, fig.cap="GGpairs sample"}
+knitr::include_graphics(file.path(path_figures, "ggpairs_sample.png"))
+```
+
+# 4. Methods
+
+MLR with model selection via partial F-tests (lmtest::lrtest),
+stepwise (olsrr), and best subsets (leaps). Diagnostics via
+car, lmtest, MASS, olsrr.
+
+# 5. Results
+
+## 5.1 Full first-order model
+
+```{r}
+knitr::kable(read.csv(file.path(path_tables, "full_model_coefs.csv")),
+             digits = 4, caption = "Full model coefficients")
+```
+```{r}
+knitr::kable(read.csv(file.path(path_tables, "full_model_fit.csv")),
+             digits = 4, caption = "Fit statistics")
+```
+
+## 5.2 Model selection
+
+```{r}
+knitr::kable(read.csv(file.path(path_tables, "model_comparison.csv")),
+             digits = 4, caption = "Candidate models")
+```
+```{r, fig.cap="Best subsets (leaps)"}
+knitr::include_graphics(file.path(path_figures, "best_subsets.png"))
+```
+
+## 5.3 Interactions and curvature
+
+```{r}
+knitr::kable(read.csv(file.path(path_tables, "interaction_terms.csv")),
+             caption = "Interaction / quadratic tests (lrtest)")
+```
+
+## 5.4 Final model
+
+```{r}
+knitr::kable(read.csv(file.path(path_tables, "final_coefs.csv")),
+             digits = 4, caption = "Final coefficients (95% CI)")
+```
+```{r}
+knitr::kable(read.csv(file.path(path_tables, "final_std_coefs.csv")),
+             digits = 4, caption = "Standardized coefficients")
+```
+
+# 6. Diagnostics
+
+```{r, fig.cap="2x2 diagnostic panel"}
+knitr::include_graphics(file.path(path_figures, "diagnostics_panel.png"))
+```
+```{r, fig.cap="QQ plot (olsrr)"}
+knitr::include_graphics(file.path(path_figures, "ols_qq.png"))
+```
+```{r, fig.cap="Cook's D (olsrr)"}
+knitr::include_graphics(file.path(path_figures, "ols_cooksd.png"))
+```
+```{r}
+knitr::kable(read.csv(file.path(path_tables, "assumption_verdict.csv")),
+             caption = "Assumption verdicts")
+```
+
+# 7. Discussion
+
+- **Q1 (overall F):** see full-model F-statistic.
+- **Q2 (which features):** see final coefficient table.
+- **Q3 (interactions):** see 5.3.
+- **Q4 (curvature):** see 5.3.
+- **Q5 (assumptions):** see 6.
+
+# 8. Limitations
+
+Non-random genre sampling; artist-level dependence; valence bounded
+[0,1]; valence is algorithm-derived; observational design.
+
+# 9. References
+
+Pandya, M. (2022). *Spotify Tracks Dataset*. Kaggle.
+<https://www.kaggle.com/datasets/maharshipandya/-spotify-tracks-dataset>
+
+Spotify. (n.d.). *Get track's audio features*. Web API Reference.
+
+```{r, include=FALSE}
+sessionInfo()
+```.
