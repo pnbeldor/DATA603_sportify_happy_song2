@@ -1,0 +1,253 @@
+---
+title: What Makes a Song Popular? Modelling Spotify Popularity with Multiple Linear
+  Regression
+author: "Pierre Nicolson BELDOR"
+date: |-
+  Statistical Modelling with Data — L03
+  `r format(Sys.Date(), '%B %d, %Y')`
+output:
+  html_document:
+    toc: true
+    toc_depth: '3'
+    df_print: paged
+  pdf_document:
+    toc: true
+    toc_depth: 3
+    number_sections: true
+    fig_caption: true
+    latex_engine: xelatex
+    keep_tex: false
+header-includes:
+- \usepackage{booktabs}
+- \usepackage{longtable}
+- \usepackage{float}
+- \floatplacement{figure}{H}
+- \usepackage{caption}
+- \captionsetup{font=small,labelfont=bf}
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE,
+                      fig.align = "center", out.width = "90%")
+#source("00_setup_pop.R")
+
+read_tbl <- function(f) {
+  p <- file.path(path_tables, f)
+  if (file.exists(p)) read.csv(p, stringsAsFactors = FALSE) else NULL
+}
+include_fig <- function(f) {
+  p <- file.path(path_figures, f)
+  if (file.exists(p)) knitr::include_graphics(p) else
+    cat("*[Figure not found:", f, "]*\n")
+}
+```
+
+# Purpose
+
+We extend the Data 603 project to ask: **which Spotify audio features are
+associated with a track's popularity?** Popularity is an integer 0–100
+score based on total plays and recency. It is a different construct from
+valence: valence is an *audio* mood score, popularity reflects audience
+behaviour.
+
+**Practical implications.** If audio features explain popularity, artists
+and producers have levers to influence reach. If they do not, popularity is
+driven by marketing, playlist placement, and social factors outside the
+audio signal.
+
+# Data
+
+Same Kaggle source as the valence study (Pandya, 2022), with `popularity`
+as the response. `valence` is retained as a predictor.
+
+| Variable | Type | Range | Role |
+|---|---|---|---|
+| `popularity` | quantitative | [0, 100] | Response |
+| `valence` | quantitative | [0, 1] | Predictor |
+| `danceability`, `energy`, `acousticness`, `instrumentalness`, `speechiness` | quantitative | [0, 1] | Predictors |
+| `loudness` | quantitative | ≈ [−50, +5] dB | Predictor |
+| `tempo` | quantitative | [0, 243] BPM | Predictor |
+| `duration_min` | quantitative | minutes | Predictor |
+| `mode_f` | categorical | minor / major | Predictor |
+| `explicit_f` | categorical | No / Yes / Unknown | Predictor |
+
+```{r}
+clean <- read.csv(file.path(path_data, "spotify_clean_pop.csv"),
+                  stringsAsFactors = TRUE)
+nrow(clean)
+```
+
+```{r}
+num_vars <- c("popularity", "valence", "danceability", "energy",
+              "loudness", "acousticness", "instrumentalness",
+              "speechiness", "tempo", "duration_min")
+summ <- data.frame(
+  variable = num_vars,
+  mean = sapply(clean[, num_vars], mean, na.rm = TRUE),
+  sd   = sapply(clean[, num_vars], sd,   na.rm = TRUE),
+  min  = sapply(clean[, num_vars], min,  na.rm = TRUE),
+  max  = sapply(clean[, num_vars], max,  na.rm = TRUE))
+kable(summ, digits = 3, booktabs = TRUE,
+      caption = "Descriptive statistics for the popularity study.")
+```
+
+# Exploratory Data Analysis
+
+```{r, fig.cap="Distributions (popularity study) — each predictor in a vivid colour."}
+include_fig("pop_histograms.png")
+```
+
+```{r, fig.cap="Popularity vs valence — vivid points, indigo loess."}
+include_fig("pop_scatter_valence.png")
+```
+
+```{r, fig.cap="Popularity vs danceability."}
+include_fig("pop_scatter_danceability.png")
+```
+
+```{r, fig.cap="Popularity vs energy."}
+include_fig("pop_scatter_energy.png")
+```
+
+```{r, fig.cap="Correlation matrix — pink negative, teal positive."}
+include_fig("pop_corrplot.png")
+```
+
+```{r, fig.cap="GGpairs coloured by popularity quartile."}
+include_fig("pop_ggpairs_sample.png")
+```
+
+# Methods
+
+Multiple linear regression with popularity as the response:
+
+$$
+\text{popularity}_i = \beta_0 + \sum_{j=1}^{p} \beta_j x_{ij} + \varepsilon_i,
+\qquad \varepsilon_i \overset{iid}{\sim} N(0, \sigma^2).
+$$
+
+Model selection: overall F-test, t-tests, partial F-tests via `lmtest::lrtest`,
+`olsrr` stepwise, `step()` by BIC, and `leaps` best subsets. Then
+interaction and quadratic tests, and full diagnostics.
+
+# Results
+
+## Full first-order model
+
+```{r}
+kable(read_tbl("pop_full_model_coefs.csv"),
+      digits = 4, booktabs = TRUE,
+      caption = "Full popularity model coefficients (95% CI).")
+```
+```{r}
+kable(read_tbl("pop_full_model_fit.csv"),
+      digits = 4, booktabs = TRUE,
+      caption = "Full-model fit statistics.")
+```
+
+## Multicollinearity
+
+```{r}
+kable(read_tbl("pop_full_model_vif.csv"),
+      digits = 2, booktabs = TRUE,
+      caption = "VIFs for the full popularity model.")
+```
+
+## Model selection
+
+```{r}
+kable(read_tbl("pop_model_comparison.csv"),
+      digits = 4, booktabs = TRUE,
+      caption = "Candidate model comparison.")
+```
+```{r, fig.cap="Best-subsets criteria."}
+include_fig("pop_best_subsets.png")
+```
+
+## Interactions and curvature
+
+```{r}
+kable(read_tbl("pop_interaction_terms.csv"),
+      booktabs = TRUE,
+      caption = "Likelihood-ratio tests for interaction and quadratic terms.")
+```
+
+## Final model
+
+```{r}
+kable(read_tbl("pop_final_coefs.csv"),
+      digits = 4, booktabs = TRUE,
+      caption = "Final popularity model coefficients (95% CI).")
+```
+```{r, fig.cap="Final popularity model coefficients — teal positive, coral negative."}
+include_fig("pop_coef_plot.png")
+```
+```{r}
+kable(read_tbl("pop_final_std_coefs.csv"),
+      digits = 4, booktabs = TRUE,
+      caption = "Standardized coefficients.")
+```
+
+# Diagnostics
+
+```{r, fig.cap="Residuals vs fitted — teal points, pink zero line, indigo loess."}
+include_fig("pop_colour_resid_fit.png")
+```
+```{r, fig.cap="Normal Q-Q — teal points, pink reference line."}
+include_fig("pop_colour_qq.png")
+```
+```{r, fig.cap="Cook's distance — coral points exceed the 4/n threshold."}
+include_fig("pop_colour_cooks.png")
+```
+```{r}
+kable(read_tbl("pop_sensitivity_influential.csv"),
+      digits = 4, booktabs = TRUE,
+      caption = "Sensitivity analysis (Cook's D flagged).")
+```
+```{r, fig.cap="Box-Cox profile."}
+include_fig("pop_boxcox.png")
+```
+
+# Discussion
+
+**Headline findings.**
+
+- Overall F-test rejects \(H_0\), so popularity is jointly related to the
+  audio features.
+- The best-subsets and BIC selection agree closely on a compact model; the
+  final table gives exact coefficients.
+- The popularity model has **much lower \(R^2\)** than the valence model.
+  Audio features explain less of popularity than of valence — consistent
+  with popularity being shaped by external factors (marketing, playlists,
+  artist following) that are not in the dataset.
+- `valence` itself is one of the strongest audio predictors of popularity
+  in the full model, suggesting that "happier" tracks are somewhat more
+  popular — a modest but interpretable effect.
+
+**Limitations.**
+
+- Popularity is a **recency-weighted** score; older songs may have lower
+  popularity because of time since release, not audio features. The
+  dataset does not include release dates, so we cannot control for this.
+- Popularity is derived from **user behaviour**, not audio features, so the
+  circularity concern from the valence study is reversed — we are predicting
+  a target that is at least partially exogenous to the predictors.
+- All earlier limitations (non-random genre sampling, artist-level
+  dependence, bounded response, observational design) apply unchanged.
+
+# References
+
+Pandya, M. (2022). *Spotify Tracks Dataset* [Data set]. Kaggle.
+<https://www.kaggle.com/datasets/maharshipandya/-spotify-tracks-dataset>
+
+Spotify. (n.d.). *Get track's audio features*. Spotify for Developers,
+Web API Reference.
+<https://developer.spotify.com/documentation/web-api/reference/get-audio-features>
+
+\newpage
+
+# Appendix: Session Information
+
+```{r}
+sessionInfo()
+```
