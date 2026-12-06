@@ -2,9 +2,7 @@
 title: What Makes a Song Sound Happy? Modelling Spotify Valence with Multiple Linear
   Regression
 author:
-- 'Bangjing Yi (UCID: 30305306)'
-- 'Guoliang Zhang (UCID: 30077573)'
-- 'Pierre Nicolson BELDOR (UCID: 10092295)'
+- 'Pierre Nicolson BELDOR'
 output:
   html_document:
     toc: true
