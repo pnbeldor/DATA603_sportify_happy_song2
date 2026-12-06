@@ -65,11 +65,12 @@ saveRDS(final_model, file.path(path_data, "final_model.rds"))
 
 # car partial-residual and cr plots
 png(file.path(path_figures, "avplots_final.png"),
-    width = 1200, height = 900)
+
+        width = 1200, height = 900)
 car::avPlots(final_model)
 dev.off()
 
-png(file.path(path_figures, "crplots_final.png"),
-    width = 1200, height = 900)
-car::crPlots(final_model, terms = ~ tempo + energy)
-dev.off()
+# png(file.path(path_figures, "crplots_final.png"),
+#     width = 1200, height = 900)
+# car::crPlots(final_model, terms = ~ tempo + energy)
+# dev.off()

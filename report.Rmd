@@ -1,6 +1,6 @@
 ---
 title: "What Makes a Song Sound Happy? Modelling Spotify Valence with Multiple Linear Regression"
-author: "Bangjing Yi, Guoliang Zhang, Pierre Nicolson BELDOR"
+author: "Pierre Nicolson BELDOR"
 date: "`r Sys.Date()`"
 output:
   html_document:

@@ -2,8 +2,31 @@
 # 03a_baseline.R
 # ============================================================
 
+# library(tydiverse)
+library(knitr)
+library(broom)
+library(car)
+library(MASS)
+library(leaps)
+#library(coorplot)
+library(GGally)
+library(lmtest)
+library(sandwich)
+library(olsrr)
+library(ggplot2)
+options(scipen = -1)
+
+
 clean <- read.csv(file.path(path_data, "spotify_clean.csv"),
-                  stringsAsFactors = TRUE)
+                  stringsAsFactors = FALSE)
+
+# Check levels of each factor
+str(clean$mode_f)
+str(clean$explicit_f)
+
+# Count rows per level
+table(clean$explicit_f)
+
 
 full_model <- lm(
   valence ~ danceability + energy + loudness + acousticness +
